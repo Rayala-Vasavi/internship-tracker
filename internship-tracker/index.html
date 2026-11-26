@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Track all your internship applications in one place." />
+  <title>Internship Tracker | Manage Your Applications</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+
+  <!-- AUTH OVERLAY -->
+  <div id="auth-overlay" class="auth-overlay hidden">
+    <div id="auth-content"></div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="hidden">
+
+    <!-- Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="App.closeSidebar()"></div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+            <rect width="34" height="34" rx="9" fill="rgba(255,255,255,0.18)"/>
+            <rect x="7"  y="21" width="4" height="8"  rx="1.5" fill="white" opacity="0.8"/>
+            <rect x="14" y="15" width="4" height="14" rx="1.5" fill="white"/>
+            <rect x="21" y="9"  width="4" height="20" rx="1.5" fill="white" opacity="0.9"/>
+            <path d="M29 3l.55 1.65L31.2 5.2l-1.65.55L29 7.4l-.55-1.65L26.8 5.2l1.65-.55Z" fill="#FCD34D"/>
+          </svg>
+          <div>
+            <div class="sidebar-brand-name">IT Tracker</div>
+            <div class="sidebar-brand-sub">Your career journey</div>
+          </div>
+        </div>
+        <button class="sidebar-close" onclick="App.closeSidebar()">&#10005;</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <p class="sidebar-section-label">MAIN</p>
+        <ul>
+          <li><a href="#dashboard"      class="nav-link" data-page="dashboard"><span class="nav-icon">🏠</span>Dashboard</a></li>
+          <li><a href="#add-internship" class="nav-link" data-page="add-internship"><span class="nav-icon">➕</span>Add Internship</a></li>
+        </ul>
+        <p class="sidebar-section-label">MANAGE</p>
+        <ul>
+          <li><a href="#applications"   class="nav-link" data-page="applications"><span class="nav-icon">📂</span>Applications</a></li>
+          <li><a href="#reminders"      class="nav-link" data-page="reminders"><span class="nav-icon">🔔</span>Reminders</a></li>
+        </ul>
+        <p class="sidebar-section-label">INFO</p>
+        <ul>
+          <li><a href="#about"          class="nav-link" data-page="about"><span class="nav-icon">&#x2139;&#xFE0F;</span>About Us</a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="sidebar-user-display" class="sidebar-user"></div>
+        <button class="sidebar-signout" onclick="AuthModule.logout()">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- TITLE BAR (hamburger on left) -->
+    <header class="title-bar">
+      <div class="title-bar-inner">
+        <div class="title-bar-left">
+          <!-- Hamburger button -->
+          <button class="hamburger" id="hamburger-btn" aria-label="Open menu">
+            <span></span><span></span><span></span>
+          </button>
+          <!-- Logo + Title -->
+          <div class="title-bar-logo">
+            <div class="logo-icon">
+              <svg width="46" height="46" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="lgA" x1="0" y1="0" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.3)"/>
+                    <stop offset="100%" stop-color="rgba(255,255,255,0.08)"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="23" cy="23" r="22" fill="url(#lgA)" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+                <!-- Rocket body -->
+                <path d="M23 9C23 9 16 15 16 23L16 28L20 30L23 28L26 30L30 28L30 23C30 15 23 9 23 9Z" fill="white" opacity="0.95"/>
+                <!-- Window -->
+                <circle cx="23" cy="21" r="3.5" fill="rgba(167,139,250,0.6)"/>
+                <circle cx="23" cy="21" r="1.5" fill="rgba(255,255,255,0.8)"/>
+                <!-- Fins -->
+                <path d="M16 25L12 29L16 28Z" fill="white" opacity="0.7"/>
+                <path d="M30 25L34 29L30 28Z" fill="white" opacity="0.7"/>
+                <!-- Flame -->
+                <path d="M20 28C20 32 18 34 18 34C20.5 33 23 30 23 30C23 30 25.5 33 28 34C28 34 26 32 26 28" fill="#FCD34D"/>
+                <!-- Stars -->
+                <path d="M38 7L38.7 9.1L40.8 9.8L38.7 10.5L38 12.6L37.3 10.5L35.2 9.8L37.3 9.1Z" fill="#FCD34D"/>
+                <circle cx="9"  cy="10" r="1.5" fill="#FCD34D" opacity="0.85"/>
+                <circle cx="37" cy="20" r="1"   fill="rgba(255,255,255,0.55)"/>
+              </svg>
+            </div>
+            <div class="logo-text">
+              <h1 class="app-title">Internship Tracker</h1>
+              <p class="app-subtitle">Track all your internship applications in one place</p>
+            </div>
+          </div>
+        </div>
+        <!-- Right side: user + sign out -->
+        <div class="title-bar-actions">
+          <span id="user-name-display" class="user-name"></span>
+          <button class="btn btn-outline btn-sm" onclick="AuthModule.logout()">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content" id="page-content" role="main">
+      <div class="loading-spinner"><div class="spinner"></div></div>
+    </main>
+
+    <footer class="footer">
+      <p>Built to help students manage internship applications better. &copy; 2025 Internship Tracker</p>
+    </footer>
+
+  </div><!-- /app-shell -->
+
+  <!-- TOAST -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- CONFIRM DIALOG -->
+  <div id="confirm-dialog" class="confirm-dialog hidden" role="dialog" aria-modal="true">
+    <div class="confirm-backdrop"></div>
+    <div class="confirm-box">
+      <h3 id="confirm-title">Confirm Action</h3>
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button id="confirm-cancel" class="btn btn-secondary">Cancel</button>
+        <button id="confirm-ok"     class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/pages/auth-page.js"></script>
+  <script src="js/pages/dashboard.js"></script>
+  <script src="js/pages/applications.js"></script>
+  <script src="js/pages/form.js"></script>
+  <script src="js/pages/reminders.js"></script>
+  <script src="js/pages/about.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
