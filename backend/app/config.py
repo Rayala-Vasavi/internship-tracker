@@ -1,5 +1,6 @@
 """Application configuration loaded from environment variables."""
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,9 +10,14 @@ class Settings(BaseSettings):
     # Default to a local SQLite database so the app runs without Postgres.
     DATABASE_URL: str = "sqlite:///./internship_tracker.db"
 
-    # Security and bootstrap settings must be supplied via environment / .env
-    # rather than hard-coded in source code.
-    SECRET_KEY: str = ""
+    # REQUIRED: no default, so the app refuses to start without it.
+    SECRET_KEY: str
+
+    # JWT settings
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+
+    # Optional: used to create the first admin on startup (see Step 2D).
     ADMIN_EMAIL: str = ""
     ADMIN_PASSWORD: str = ""
 
@@ -25,6 +31,17 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def secret_key_must_be_strong(cls, value: str) -> str:
+        """Reject short keys, because they are easy to brute-force."""
+        if len(value) < 32:
+            raise ValueError(
+                "SECRET_KEY must be at least 32 characters. Generate one with: "
+                'python -c "import secrets; print(secrets.token_hex(32))"'
+            )
+        return value
 
     @property
     def allowed_origins_list(self) -> list[str]:
