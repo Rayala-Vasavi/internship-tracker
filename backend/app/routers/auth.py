@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
 from app.schemas import TokenResponse, UserCreate, UserLogin, UserOut
-from app.security import create_access_token, hash_password, verify_password
+from app.security import create_access_token, hash_password, verify_password 
+from app.dependencies import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -78,3 +79,7 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
 
     token = create_access_token(user.id, user.role)
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))
+@router.get("/me", response_model=UserOut)
+def read_me(current_user: User = Depends(get_current_user)):
+    """Return the logged-in user. Protected: needs a valid token."""
+    return current_user
