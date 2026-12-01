@@ -13,12 +13,14 @@ from app.config import settings
 from app.database import Base, engine, get_db
 from app.routers import auth
 from app.schemas import HealthResponse
+from app.seed import seed_admin
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Create database tables on application startup."""
+    """Create database tables, then seed the admin, on application startup."""
     Base.metadata.create_all(bind=engine)
+    seed_admin()
     yield
 
 
