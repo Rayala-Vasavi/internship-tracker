@@ -1,13 +1,21 @@
 """Internship routes. Every query is limited to the logged-in user's own rows."""
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import delete, select
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Internship, Reminder, User
-from app.schemas import InternshipCreate, InternshipOut, InternshipUpdate
+from app.schemas import (
+    InternshipCreate,
+    InternshipOut,
+    InternshipStats,
+    InternshipStatus,
+    InternshipUpdate,
+)
 
 router = APIRouter(prefix="/internships", tags=["internships"])
 
@@ -20,10 +28,7 @@ def _clean(value: str, label: str) -> str:
     """Trim spaces and reject values that are blank after trimming."""
     value = value.strip()
     if not value:
-        raise HTTPException(
-            status_code=422,
-            detail=f"{label} cannot be blank.",
-        )
+        raise HTTPException(status_code=422, detail=f"{label} cannot be blank.")
     return value
 
 
@@ -73,15 +78,70 @@ def create_internship(
 
 @router.get("", response_model=list[InternshipOut])
 def list_internships(
+    q: str | None = Query(default=None, max_length=100),
+    status_filter: InternshipStatus | None = Query(default=None, alias="status"),
+    applied_from: date | None = None,
+    applied_to: date | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """List the logged-in user's internships, newest application first."""
+    """List the logged-in user's internships, newest application first.
+
+    Optional filters: q (searches company and role), status, and an
+    applied_from / applied_to date range. Filters can be combined.
+    """
+    if applied_from and applied_to and applied_from > applied_to:
+        raise HTTPException(
+            status_code=422,
+            detail="applied_from must not be after applied_to.",
+        )
+
+    # The ownership rule comes first. Every filter below only narrows it.
+    query = select(Internship).where(Internship.user_id == current_user.id)
+
+    if q and q.strip():
+        term = q.strip()
+        # autoescape=True makes '%' and '_' plain characters, so typing '%'
+        # does not match everything.
+        query = query.where(
+            or_(
+                Internship.company.icontains(term, autoescape=True),
+                Internship.role.icontains(term, autoescape=True),
+            )
+        )
+    if status_filter:
+        query = query.where(Internship.status == status_filter)
+    if applied_from:
+        query = query.where(Internship.date_applied >= applied_from)
+    if applied_to:
+        query = query.where(Internship.date_applied <= applied_to)
+
     return db.scalars(
-        select(Internship)
-        .where(Internship.user_id == current_user.id)
-        .order_by(Internship.date_applied.desc(), Internship.id.desc())
+        query.order_by(Internship.date_applied.desc(), Internship.id.desc())
     ).all()
+
+
+# This route MUST stay above '/{internship_id}'. FastAPI tries routes in
+# order, and '/stats' would otherwise be read as an id and fail.
+@router.get("/stats", response_model=InternshipStats)
+def internship_stats(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Counts for the dashboard, covering only the logged-in user's data."""
+    rows = db.execute(
+        select(Internship.status, func.count(Internship.id))
+        .where(Internship.user_id == current_user.id)
+        .group_by(Internship.status)
+    ).all()
+    counts = {name: count for name, count in rows}
+    return InternshipStats(
+        total=sum(counts.values()),
+        applied=counts.get("Applied", 0),
+        interview=counts.get("Interview", 0),
+        offer=counts.get("Offer", 0),
+        rejected=counts.get("Rejected", 0),
+    )
 
 
 @router.get("/{internship_id}", response_model=InternshipOut)
@@ -109,10 +169,7 @@ def update_internship(
 
     for field in REQUIRED_FIELDS:
         if field in data and data[field] is None:
-            raise HTTPException(
-                status_code=422,
-                detail=f"{field} cannot be null.",
-            )
+            raise HTTPException(status_code=422, detail=f"{field} cannot be null.")
     if "company" in data:
         data["company"] = _clean(data["company"], "Company")
     if "role" in data:

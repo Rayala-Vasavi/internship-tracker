@@ -84,6 +84,13 @@ class InternshipOut(InternshipBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+    
+class InternshipStats(BaseModel):
+    total: int
+    applied: int
+    interview: int
+    offer: int
+    rejected: int
 
 
 # ─── Reminders ───────────────────────────────────────────────────────────────
