@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import models  # noqa: F401
 from app.config import settings
 from app.database import Base, engine, get_db
-from app.routers import auth, internships  # CHANGED: added internships
+from app.routers import auth, internships, reminders  # CHANGED: added reminders
 from app.schemas import HealthResponse
 from app.seed import seed_admin
 
@@ -40,7 +40,8 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
-app.include_router(internships.router)  # NEW
+app.include_router(internships.router)
+app.include_router(reminders.router)  # NEW
 
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])
