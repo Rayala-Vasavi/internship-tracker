@@ -128,3 +128,23 @@ class ReminderOut(ReminderBase):
 class HealthResponse(BaseModel):
     status: str
     database: str
+
+# ─── Admin ───
+
+
+class AdminUserOut(BaseModel):
+    id: int
+    name: str
+    email: str
+    role: UserRole
+    created_at: datetime
+    last_login: Optional[datetime] = None
+    login_count: int
+    internship_count: int
+
+
+class AdminStats(BaseModel):
+    total_users: int
+    active_today: int
+    total_logins: int
+    total_internships: int
