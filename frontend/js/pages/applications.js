@@ -53,8 +53,9 @@ const ApplicationsPage = {
   },
 
   onSearch(val) {
-    this._searchTerm = val.toLowerCase();
-    this.renderTable();
+    this._searchTerm = val;
+    clearTimeout(this._searchTimer);
+    this._searchTimer = setTimeout(() => this.renderTable(), 300);
   },
 
   onStatusFilter(val) {
@@ -80,32 +81,30 @@ const ApplicationsPage = {
     this.renderTable();
   },
 
-  getFiltered() {
-    let list = Storage.getAllInternships()
-      .sort((a, b) => new Date(b.dateApplied) - new Date(a.dateApplied));
-
-    if (this._searchTerm) {
-      list = list.filter(i =>
-        i.company.toLowerCase().includes(this._searchTerm) ||
-        i.role.toLowerCase().includes(this._searchTerm)
-      );
-    }
-    if (this._statusFilter) {
-      list = list.filter(i => i.status === this._statusFilter);
-    }
-    if (this._dateFrom) {
-      list = list.filter(i => i.dateApplied >= this._dateFrom);
-    }
-    if (this._dateTo) {
-      list = list.filter(i => i.dateApplied <= this._dateTo);
-    }
-    return list;
+  async getFiltered() {
+    return InternshipApi.list({
+      q: this._searchTerm,
+      status: this._statusFilter,
+      from: this._dateFrom,
+      to: this._dateTo,
+    });
   },
 
-  renderTable() {
+  async renderTable() {
     const container = document.getElementById('app-table-container');
     if (!container) return;
-    const list = this.getFiltered();
+
+    // If someone types fast, an older, slower response must not overwrite a newer one.
+    const ticket = (this._ticket = (this._ticket || 0) + 1);
+    let list;
+    try {
+      list = await this.getFiltered();
+    } catch (err) {
+      if (ticket === this._ticket) container.textContent = err.message;
+      return;
+    }
+    if (ticket !== this._ticket || !document.body.contains(container)) return;
+    this._rows = list;
 
     if (!list.length) {
       const hasFilter = this._searchTerm || this._statusFilter || this._dateFrom || this._dateTo;
@@ -147,7 +146,7 @@ const ApplicationsPage = {
                     <button class="btn btn-secondary btn-sm btn-icon" title="Edit"
                       onclick="App.navigate('add-internship', '${i.id}')">✏️</button>
                     <button class="btn btn-danger btn-sm btn-icon" title="Delete"
-                      onclick="ApplicationsPage.handleDelete('${i.id}', '${escHtml(i.company)}')">🗑️</button>
+                      onclick="ApplicationsPage.handleDelete('${i.id}')">🗑️</button>
                   </div>
                 </td>
               </tr>`).join('')}
@@ -159,13 +158,20 @@ const ApplicationsPage = {
       </p>`;
   },
 
-  async handleDelete(id, company) {
+  async handleDelete(id) {
+    const row = (this._rows || []).find(r => String(r.id) === String(id));
+    const company = row ? row.company : 'this company';
     const ok = await showConfirm(
       `Are you sure you want to delete your application to "${company}"? This cannot be undone.`,
       'Delete Application'
     );
     if (!ok) return;
-    Storage.deleteInternship(id);
+    try {
+      await InternshipApi.remove(id);
+    } catch (err) {
+      showToast(escHtml(err.message), 'error');
+      return;
+    }
     showToast('Application deleted.', 'success');
     this.renderTable();
   },

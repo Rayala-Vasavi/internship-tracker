@@ -5,8 +5,16 @@ const FormPage = {
 
   template(editId = null) {
     this._editId = editId;
-    const isEdit   = !!editId;
-    const existing = isEdit ? Storage.getInternshipById(editId) : null;
+    if (editId) {
+      // The record must be fetched first, so show a spinner for now.
+      return `<div class="page-enter"><div class="loading-spinner"><div class="spinner"></div></div></div>`;
+    }
+    return this.formHtml(null);
+  },
+
+  formHtml(existing) {
+    const editId = this._editId;
+    const isEdit = !!editId;
     const v = (field) => existing ? escHtml(existing[field] || '') : '';
     const sel = (status) => existing && existing.status === status ? 'selected' : '';
 
@@ -89,12 +97,35 @@ const FormPage = {
       </div>`;
   },
 
-  init(editId = null) {
+  async init(editId = null) {
     this._editId = editId;
-    // init already renders via template, nothing else to do
+    if (!editId) return;
+    try {
+      const existing = await InternshipApi.get(editId);
+      const el = document.getElementById('page-content');
+      // Draw it only if the user is still on this edit page.
+      if (el && App._currentPage === 'add-internship' && this._editId === editId) {
+        el.innerHTML = this.formHtml(existing);
+      }
+    } catch (err) {
+      showToast(escHtml(err.message), 'error');
+      App.navigate('applications');
+    }
   },
 
-  handleSubmit(e) {
+  async handleSubmit(e) {
+    const button = document.getElementById('form-submit-btn');
+    if (button) button.disabled = true;
+    try {
+      await this._submit(e);
+    } catch (err) {
+      showToast(escHtml(err.message), 'error');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  },
+
+  async _submit(e) {
     e.preventDefault();
     if (!this.validate()) return;
 
@@ -108,10 +139,10 @@ const FormPage = {
     };
 
     if (this._editId) {
-      Storage.updateInternship(this._editId, data);
+      await InternshipApi.update(this._editId, data);
       showToast('Application updated successfully! ✅', 'success');
     } else {
-      Storage.addInternship(data);
+      await InternshipApi.create(data);
       showToast('Application added! Keep tracking! 🚀', 'success');
     }
 

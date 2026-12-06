@@ -91,6 +91,12 @@ const Api = {
 // The backend uses snake_case (date_applied). The pages use camelCase
 // (dateApplied). These functions convert, so page templates stay the same.
 
+/** The server sends UTC times without a 'Z'. Add it so the browser reads them as UTC. */
+function asUtc(timestamp) {
+  if (!timestamp) return timestamp;
+  return /(Z|[+-]\d{2}:\d{2})$/i.test(timestamp) ? timestamp : `${timestamp}Z`;
+}
+
 function internshipFromApi(row) {
   return {
     id: row.id,
@@ -101,10 +107,11 @@ function internshipFromApi(row) {
     dateApplied: row.date_applied,
     interviewDate: row.interview_date,
     notes: row.notes,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    createdAt: asUtc(row.created_at),
+    updatedAt: asUtc(row.updated_at),
   };
 }
+
 
 function internshipToApi(data) {
   return {
@@ -169,7 +176,7 @@ function reminderFromApi(row) {
     title: row.title,
     dueDate: row.due_date,
     done: row.done,
-    createdAt: row.created_at,
+    createdAt: asUtc(row.created_at),
   };
 }
 

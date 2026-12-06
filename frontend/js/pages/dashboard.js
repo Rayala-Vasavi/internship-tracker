@@ -48,10 +48,18 @@ const DashboardPage = {
     this.renderUpcomingReminders();
   },
 
-  renderStats() {
-    const s = Storage.getStats();
-    document.getElementById('stats-grid').innerHTML = `
-      <div class="stat-card total">
+  async renderStats() {
+    let s;
+    try {
+      s = await InternshipApi.stats();
+    } catch (err) {
+      const box = document.getElementById('stats-grid');
+      if (box) box.textContent = err.message;
+      return;
+    }
+    const grid = document.getElementById('stats-grid');
+    if (!grid) return;
+    grid.innerHTML = `
         <div class="stat-icon">📋</div>
         <div class="stat-info">
           <div class="stat-value">${s.total}</div>
@@ -88,10 +96,17 @@ const DashboardPage = {
       </div>`;
   },
 
-  renderRecentActivity() {
-    const list = Storage.getAllInternships()
-      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
-      .slice(0, 6);
+  async renderRecentActivity() {
+    let list;
+    try {
+      list = (await InternshipApi.list())
+        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+        .slice(0, 6);
+    } catch (err) {
+      const box = document.getElementById('recent-activity-list');
+      if (box) box.textContent = err.message;
+      return;
+    }
     const container = document.getElementById('recent-activity-list');
     if (!container) return;
     if (!list.length) {
@@ -117,8 +132,15 @@ const DashboardPage = {
     </div>`;
   },
 
-  renderUpcomingReminders() {
-    const list = Storage.getUpcomingReminders(7);
+  async renderUpcomingReminders() {
+    let list;
+    try {
+      list = await ReminderApi.upcoming(7);
+    } catch (err) {
+      const box = document.getElementById('upcoming-reminders-list');
+      if (box) box.textContent = err.message;
+      return;
+    }
     const container = document.getElementById('upcoming-reminders-list');
     if (!container) return;
     if (!list.length) {
@@ -143,3 +165,4 @@ const DashboardPage = {
     </div>`;
   },
 };
+
