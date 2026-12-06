@@ -53,7 +53,7 @@ const AuthPage = {
           </div>
           <div class="form-group">
             <label class="form-label" for="signup-password">Password</label>
-            <input class="form-input" type="password" id="signup-password" placeholder="Min 6 characters" autocomplete="new-password" required />
+            <input class="form-input" type="password" id="signup-password" placeholder="Min 8 characters" autocomplete="new-password" required />
             <span class="form-error" id="signup-password-err"></span>
           </div>
           <span class="form-error" id="signup-global-err" style="display:block;margin-bottom:0.75rem;"></span>
@@ -77,37 +77,49 @@ const AuthPage = {
     if (c) c.innerHTML = this.signupTemplate();
   },
 
-  handleLogin(e) {
+    async handleLogin(e) {
     e.preventDefault();
     const email    = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
     this._clearErrors('login');
-    const result = AuthModule.login(email, password);
-    if (result.error) {
-      const err = document.getElementById('login-global-err');
-      err.textContent = result.error;
-      err.style.display = 'block';
-      return;
+    const button = document.getElementById('login-submit-btn');
+    button.disabled = true;
+    try {
+      const result = await AuthModule.login(email, password);
+      if (result.error) {
+        const err = document.getElementById('login-global-err');
+        err.textContent = result.error;
+        err.style.display = 'block';
+        return;
+      }
+      showToast(`Welcome back, ${escHtml(result.user.name)}! 👋`, 'success');
+      App.onLoginSuccess();
+    } finally {
+      button.disabled = false;
     }
-    showToast(`Welcome back, ${result.user.name}! 👋`, 'success');
-    App.onLoginSuccess();
   },
 
-  handleSignup(e) {
+  async handleSignup(e) {
     e.preventDefault();
     const name     = document.getElementById('signup-name').value.trim();
     const email    = document.getElementById('signup-email').value.trim();
     const password = document.getElementById('signup-password').value;
     this._clearErrors('signup');
-    const result = AuthModule.signUp(name, email, password);
-    if (result.error) {
-      const err = document.getElementById('signup-global-err');
-      err.textContent = result.error;
-      err.style.display = 'block';
-      return;
+    const button = document.getElementById('signup-submit-btn');
+    button.disabled = true;
+    try {
+      const result = await AuthModule.signUp(name, email, password);
+      if (result.error) {
+        const err = document.getElementById('signup-global-err');
+        err.textContent = result.error;
+        err.style.display = 'block';
+        return;
+      }
+      showToast(`Account created! Welcome, ${escHtml(result.user.name)}! 🎉`, 'success');
+      App.onLoginSuccess();
+    } finally {
+      button.disabled = false;
     }
-    showToast(`Account created! Welcome, ${result.user.name}! 🎉`, 'success');
-    App.onLoginSuccess();
   },
 
   _clearErrors(prefix) {

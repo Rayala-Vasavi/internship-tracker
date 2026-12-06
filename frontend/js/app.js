@@ -135,10 +135,19 @@ const App = {
     });
   },
 
-  init() {
+  async init() {
     this.initHamburger();
     this.initNavLinks();
+
+    // If the server rejects the saved token, show the login screen.
+    Api.onSessionExpired = () => {
+      showToast('Your session expired. Please sign in again.', 'error');
+      this.showAuthOverlay();
+      AuthPage.showLogin();
+    };
+
     window.addEventListener('hashchange', () => this.handleRouteChange());
+    await AuthModule.restoreSession();
     this.handleRouteChange();
   },
 };
