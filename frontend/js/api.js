@@ -87,3 +87,120 @@ const Api = {
     return data;
   },
 };
+// ===== DATA HELPERS =====
+// The backend uses snake_case (date_applied). The pages use camelCase
+// (dateApplied). These functions convert, so page templates stay the same.
+
+function internshipFromApi(row) {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    company: row.company,
+    role: row.role,
+    status: row.status,
+    dateApplied: row.date_applied,
+    interviewDate: row.interview_date,
+    notes: row.notes,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function internshipToApi(data) {
+  return {
+    company: data.company.trim(),
+    role: data.role.trim(),
+    status: data.status,
+    date_applied: data.dateApplied,
+    interview_date: data.interviewDate || null,
+    notes: (data.notes || '').trim(),
+  };
+}
+
+const InternshipApi = {
+  /** Filters are applied by the server. All fields are optional. */
+  async list({ q = '', status = '', from = '', to = '' } = {}) {
+    const params = new URLSearchParams();
+    if (q.trim()) params.set('q', q.trim());
+    if (status) params.set('status', status);
+    if (from) params.set('applied_from', from);
+    if (to) params.set('applied_to', to);
+    const query = params.toString();
+    const rows = await Api.request(`/internships${query ? `?${query}` : ''}`);
+    return rows.map(internshipFromApi);
+  },
+
+  async get(id) {
+    const row = await Api.request(`/internships/${encodeURIComponent(id)}`);
+    return internshipFromApi(row);
+  },
+
+  async create(data) {
+    const row = await Api.request('/internships', {
+      method: 'POST',
+      body: internshipToApi(data),
+    });
+    return internshipFromApi(row);
+  },
+
+  async update(id, data) {
+    const row = await Api.request(`/internships/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: internshipToApi(data),
+    });
+    return internshipFromApi(row);
+  },
+
+  async remove(id) {
+    await Api.request(`/internships/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  /** Returns { total, applied, interview, offer, rejected }, as before. */
+  async stats() {
+    return Api.request('/internships/stats');
+  },
+};
+
+function reminderFromApi(row) {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    internshipId: row.internship_id,
+    title: row.title,
+    dueDate: row.due_date,
+    done: row.done,
+    createdAt: row.created_at,
+  };
+}
+
+const ReminderApi = {
+  async list() {
+    const rows = await Api.request('/reminders');
+    return rows.map(reminderFromApi);
+  },
+
+  async upcoming(days = 7) {
+    const rows = await Api.request(`/reminders/upcoming?days=${encodeURIComponent(days)}`);
+    return rows.map(reminderFromApi);
+  },
+
+  async create({ title, dueDate, internshipId = null }) {
+    const row = await Api.request('/reminders', {
+      method: 'POST',
+      body: { title: title.trim(), due_date: dueDate, internship_id: internshipId || null },
+    });
+    return reminderFromApi(row);
+  },
+
+  async setDone(id, done) {
+    const row = await Api.request(`/reminders/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: { done },
+    });
+    return reminderFromApi(row);
+  },
+
+  async remove(id) {
+    await Api.request(`/reminders/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+};
